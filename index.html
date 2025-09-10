@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DNS Record Generator</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#7dd3fc; --glass: rgba(255,255,255,0.03);
+      --success:#10b981; --danger:#ef4444; --soft:#111827; --radius:14px;
+      font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box; margin: 0; padding: 0;}
+    body{background:linear-gradient(180deg,#071022 0%, #03111a 100%); color:#e6eef6; min-height:100vh; padding:28px; font-size: 14px; line-height: 1.5;}
+    .wrap{max-width:1100px;margin:0 auto;}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    header h1{font-size:20px;margin:0; font-weight: 600;}
+    header p{margin:0;color:var(--muted);font-size:13px}
+
+    .grid{display:grid;grid-template-columns:430px 1fr;gap:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:var(--radius);padding:18px;box-shadow:0 6px 24px rgba(2,6,23,0.6)}
+    .tabs{display:flex;gap:12px;margin-bottom:12px}
+    .tab{padding:8px 12px;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;font-weight:600; border: 1px solid rgba(255,255,255,0.03);}
+    .tab.active{background:var(--glass);color:var(--accent); border-color: var(--accent);}
+
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text], textarea, select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;font-size:14px; resize: vertical;}
+    textarea{min-height:90px;}
+    .row{display:flex;gap:10px; margin-bottom: 1rem;}
+    .row > *{flex:1}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;border:0;background:var(--accent);color:#042029;cursor:pointer;font-weight:700; font-size: 0.875rem;}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+    .preview{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;margin-top:12px;font-family:monospace;font-size:13px;color:#dbeafe}
+    .status{margin-top:8px;font-size:13px;color:var(--muted); padding: 0.5rem; border-radius: var(--radius-sm);}
+    .status i { margin-right: 0.5rem; }
+    .status.success { background-color: rgba(16, 185, 129, 0.1); color: var(--success); }
+    .status.error { background-color: rgba(239, 68, 68, 0.1); color: var(--danger); }
+    .status.warning { background-color: rgba(255, 149, 0, 0.1); color: #ff9500; }
+    .status.info { background-color: rgba(23, 162, 184, 0.1); color: #17a2b8; }
+
+    footer.footer{margin-top:18px;padding:10px;text-align:center;color:var(--muted);font-size:13px}
+
+    .right .section{margin-bottom:12px}
+    .badge{background:rgba(125,211,252,0.12);padding:6px 8px;border-radius:999px;color:var(--accent);font-weight:700;margin-left:8px}
+
+    .list-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;margin-bottom:8px;background:linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02)); font-family: 'Menlo', 'Monaco', 'Consolas', monospace; font-size: 0.875rem; word-break: break-all;}
+    .collapsible{max-height:400px;overflow-y:auto;padding:8px; background: rgba(255,255,255,0.02); border-radius: 10px;}
+
+    .small{font-size:12px;color:var(--muted)}
+    .danger{color:var(--danger)}
+    .success{color:var(--success)}
+
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>DNS Record Generator</h1>
+        <p class="small">Generate SPF and TXT records for your domains</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card left">
+        <div class="tabs" role="tablist" aria-label="Generators">
+          <button class="tab active" data-tab="spf" role="tab" aria-selected="true">SPF Generator</button>
+          <button class="tab" data-tab="spf-by-ip" role="tab">SPF Generator By IP</button>
+          <button class="tab" data-tab="spf-external" role="tab">SPF External</button>
+          <button class="tab" data-tab="txt" role="tab">TXT Generator</button>
+        </div>
+
+        <div id="spf" class="panel">
+          <div class="row">
+            <div class="input-section">
+              <label for="spf-domains">Domains</label>
+              <textarea id="spf-domains" placeholder="hotmail.com&#10;outlook.fr&#10;aol.com"></textarea>
+            </div>
+            <div class="input-section">
+              <label for="spf-ips">IP Addresses</label>
+              <textarea id="spf-ips" placeholder="85.17.78.56 85.17.78.57 85.17.78.58"></textarea>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="generateSpfRecords()">
+              <i class="fas fa-magic"></i>
+              Generate
+            </button>
+            <button class="btn ghost" onclick="clearSpfInputs()">
+              <i class="fas fa-trash-alt"></i>
+              Clear
+            </button>
+          </div>
+          <div class="status" id="spf-statusMessage" aria-live="polite">
+            <i class="fas fa-info-circle"></i>
+            <span>Ready to generate SPF records</span>
+          </div>
+        </div>
+
+        <div id="spf-by-ip" class="panel" style="display:none">
+          <div class="row">
+            <div class="input-section">
+              <label for="spf-ByIp-domains">Domains (one per line)</label>
+              <textarea id="spf-ByIp-domains" placeholder="ghs.nn&#10;example.com"></textarea>
+            </div>
+            <div class="input-section">
+              <label for="spf-ByIp-ips">IP Addresses (one per line, match domains)</label>
+              <textarea id="spf-ByIp-ips" placeholder="178.162.199.160&#10;178.162.199.164"></textarea>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="generateSpfByIpRecords()">Generate</button>
+            <button class="btn ghost" onclick="clearSpfByIpInputs()">Clear</button>
+          </div>
+          <div class="status" id="spf-by-ip-statusMessage" aria-live="polite">
+            <i class="fas fa-info-circle"></i>
+            <span>Ready to generate SPF records by IP</span>
+          </div>
+        </div>
+        
+        <div id="spf-external" class="panel" style="display:none">
+          <div class="row">
+            <div class="input-section">
+              <label for="spf-external-domains">Domains</label>
+              <textarea id="spf-external-domains" placeholder="hotmail.com&#10;outlook.fr&#10;aol.com"></textarea>
+            </div>
+            <div class="input-section">
+              <label for="spf-external-ips">IP Addresses</label>
+              <textarea id="spf-external-ips" placeholder="85.17.78.56 85.17.78.57 85.17.78.58"></textarea>
+            </div>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="generateSpfExternalRecords()">
+              <i class="fas fa-magic"></i>
+              Generate
+            </button>
+            <button class="btn ghost" onclick="clearSpfExternalInputs()">
+              <i class="fas fa-trash-alt"></i>
+              Clear
+            </button>
+          </div>
+          <div class="status" id="spf-external-statusMessage" aria-live="polite">
+            <i class="fas fa-info-circle"></i>
+            <span>Ready to generate SPF records in external format</span>
+          </div>
+        </div>
+
+        
+        <div id="txt" class="panel" style="display:none">
+          <div class="input-section">
+            <label for="txt-input">Input Domains</label>
+            <p class="small">Domain followed by verification data (one per line)</p>
+            <textarea id="txt-input" placeholder="hotmail.com google-site-verification=WwDCrnKEvovHoV_V00sL02Vc__5ktTCx9SByZ1ciT0g"></textarea>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="generateTxtRecords()">
+              <i class="fas fa-magic"></i>
+              Generate
+            </button>
+            <button class="btn ghost" onclick="clearTxtInputs()">
+              <i class="fas fa-trash-alt"></i>
+              Clear
+            </button>
+          </div>
+          <div class="status" id="txt-statusMessage" aria-live="polite">
+            <i class="fas fa-info-circle"></i>
+            <span>Ready to generate TXT records</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card right">
+        <div class="section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <strong>Generated Records</strong>
+            <div>
+              <span class="small">Valid: </span><span id="count-valid" class="badge">0</span>
+              <span class="small" style="margin-left:8px">Errors:</span><span id="count-error" class="badge">0</span>
+            </div>
+          </div>
+
+          <div id="record-list" class="collapsible" aria-live="polite">
+          </div>
+
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button class="btn" id="copy-all">Copy All</button>
+            <button class="btn ghost" id="download-all">Download All</button>
+            <button class="btn ghost" id="clear-all">Clear All</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <strong>Instructions</strong>
+          <p class="small" style="margin-top:8px">
+            Outputs are formatted for easy import. Click "Copy All" or "Download All" to save your records.
+          </p>
+        </div>
+
+        <footer class="footer">© <span id="year"></span> DNS Record Generator — Realiesd By <strong>Khouloud Ben Sellam</strong></footer>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+  <script>
+    
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+            tab.classList.add('active');
+            const tabId = tab.getAttribute('data-tab');
+            document.getElementById(tabId).style.display = 'block';
+        });
+    });
+    
+    function updateRecordList(recordsHtml, stats) {
+        const container = document.getElementById('record-list');
+        container.innerHTML = recordsHtml;
+
+        
+        document.getElementById('count-valid').textContent = stats.successCount || 0;
+        document.getElementById('count-error').textContent = stats.errorCount || 0;
+    }
+
+    function showStatus(tabId, message, type) {
+        const statusElement = document.getElementById(`${tabId}-statusMessage`);
+        statusElement.className = `status ${type}`;
+        statusElement.innerHTML = `
+            <i class="fas ${
+                type === 'success' ? 'fa-check-circle' :
+                type === 'error' ? 'fa-times-circle' :
+                type === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle'
+            }"></i>
+            <span>${message}</span>
+        `;
+    }
+
+
+    function getAllValidRecordsText() {
+        const resultElements = document.querySelectorAll('#record-list .list-item');
+        if (resultElements.length === 0) {
+            return '';
+        }
+        let textToCopy = '';
+        resultElements.forEach(el => {
+            if (!el.classList.contains('error') && !el.style.backgroundColor.includes('239, 68, 68')) {
+                const content = el.querySelector('.record-content');
+                if (content) {
+                    textToCopy += content.textContent + '\n';
+                }
+            }
+        });
+        return textToCopy.trim();
+    }
+
+    document.getElementById('copy-all').addEventListener('click', () => {
+        const textToCopy = getAllValidRecordsText();
+        if (textToCopy === '') {
+            alert('Nothing to copy');
+            return;
+        }
+        navigator.clipboard.writeText(textToCopy)
+            .then(() => alert('All records copied!'))
+            .catch(err => alert('Failed to copy: ' + err));
+    });
+
+    document.getElementById('download-all').addEventListener('click', () => {
+        const textToDownload = getAllValidRecordsText();
+        if (textToDownload === '') {
+            alert('Nothing to save');
+            return;
+        }
+        const blob = new Blob([textToDownload], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'dns-records.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        alert('Records saved!');
+    });
+
+    document.getElementById('clear-all').addEventListener('click', () => {
+        document.getElementById('record-list').innerHTML = '';
+        document.getElementById('count-valid').textContent = '0';
+        document.getElementById('count-error').textContent = '0';
+        clearSpfInputs();
+        clearSpfExternalInputs();
+        clearTxtInputs();
+    });
+
+    function generateSpfRecords() {
+        const domains = document.getElementById('spf-domains').value.split('\n')
+            .map(domain => domain.trim())
+            .filter(domain => domain.length > 0);
+        if (domains.length === 0) {
+            showStatus('spf', 'Please enter at least one domain', 'error');
+            updateRecordList('', {successCount: 0, errorCount: 0});
+            return;
+        }
+        let ipInput = document.getElementById('spf-ips').value;
+        ipInput = ipInput.replace(/,/g, ' ');
+        ipInput = ipInput.replace(/\s+/g, ' ');
+        const ipArray = ipInput.trim().split(' ').filter(ip => ip.trim() !== '');
+        if (ipArray.length === 0) {
+            showStatus('spf', 'Please enter at least one IP address', 'error');
+            updateRecordList('', {successCount: 0, errorCount: 0});
+            return;
+        }
+
+        const validIPs = [];
+        const invalidIPs = [];
+        ipArray.forEach(ip => {
+            if (isValidIP(ip)) {
+                validIPs.push(ip);
+            } else {
+                invalidIPs.push(ip);
+            }
+        });
+
+        if (validIPs.length === 0) {
+            showStatus('spf', 'No valid IP addresses found', 'error');
+            updateRecordList('', {successCount: 0, errorCount: 0});
+            return;
+        }
+
+        if (invalidIPs.length > 0) {
+            showStatus('spf', `Generated records with ${invalidIPs.length} invalid IP(s) ignored`, 'warning');
+        } else {
+            showStatus('spf', `Successfully generated ${domains.length} SPF records`, 'success');
+        }
+
+        const formattedIPs = validIPs.join(';');
+        let resultHTML = '';
+        domains.forEach(domain => {
+            const dnsEntry = `dns.${domain}`;
+            resultHTML += `
+                <div class="list-item">
+                    <div class="record-content">${domain},${dnsEntry},TXT,Arecords:${formattedIPs}</div>
+                </div>
+            `;
+        });
+
+        if (invalidIPs.length > 0) {
+            resultHTML += `
+                <div class="list-item" style="background-color: rgba(239, 68, 68, 0.1); border-left: 2px solid var(--danger);">
+                    <div class="record-content">Invalid IPs: ${invalidIPs.join(', ')}</div>
+                </div>
+            `;
+        }
+
+        updateRecordList(resultHTML, {successCount: domains.length, errorCount: invalidIPs.length});
+    }
+    
+
+    function generateSpfByIpRecords() {
+        const domains = document.getElementById('spf-ByIp-domains').value.split('\n').map(d => d.trim()).filter(Boolean);
+        const ips = document.getElementById('spf-ByIp-ips').value.split('\n').map(i => i.trim()).filter(Boolean);
+        if(domains.length !== ips.length){ showStatus('spf-by-ip','Domains and IPs count mismatch','error'); return; }
+        let recordsHtml='';
+        domains.forEach((domain,i)=>{
+            const record = `${domain},dns.${domain},TXT,Arecords:${ips[i]}`;
+            recordsHtml += `<div class="list-item">${record}</div>`;
+        });
+        updateRecordList(recordsHtml,{successCount:domains.length,errorCount:0});
+        showStatus('spf-by-ip','SPF by IP records generated successfully','success');
+    }
+    
+    function generateSpfExternalRecords() {
+        const domains = document.getElementById('spf-external-domains').value.split('\n')
+            .map(domain => domain.trim())
+            .filter(domain => domain.length > 0);
+        if (domains.length === 0) {
+            showStatus('spf-external', 'Please enter at least one domain', 'error');
+            updateRecordList('', {successCount: 0, errorCount: 0});
+            return;
+        }
+        let ipInput = document.getElementById('spf-external-ips').value;
+        ipInput = ipInput.replace(/,/g, ' ');
+        ipInput = ipInput.replace(/\s+/g, ' ');
+        const ipArray = ipInput.trim().split(' ').filter(ip => ip.trim() !== '');
+        if (ipArray.length === 0) {
+            showStatus('spf-external', 'Please enter at least one IP address', 'error');
+            updateRecordList('', {successCount: 0, errorCount: 0});
+            return;
+        }
+
+        const validIPs = [];
+        const invalidIPs = [];
+        ipArray.forEach(ip => {
+            if (isValidIP(ip)) {
+                validIPs.push(ip);
+            } else {
+                invalidIPs.push(ip);
+            }
+        });
+
+        if (validIPs.length === 0) {
+            showStatus('spf-external', 'No valid IP addresses found', 'error');
+            updateRecordList('', {successCount: 0, errorCount: 0});
+            return;
+        }
+
+        if (invalidIPs.length > 0) {
+            showStatus('spf-external', `Generated records with ${invalidIPs.length} invalid IP(s) ignored`, 'warning');
+        } else {
+            showStatus('spf-external', `Successfully generated ${domains.length} SPF records`, 'success');
+        }
+
+        const formattedIPs = validIPs.map(ip => `ip4:${ip}`).join(' ');
+        let resultHTML = '';
+        domains.forEach(domain => {
+            const spfRecord = `v=spf1 ${formattedIPs} ~all`;
+            resultHTML += `
+                <div class="list-item">
+                    <div class="record-content">${domain},${domain},TXT,${spfRecord}</div>
+                </div>
+            `;
+        });
+
+        if (invalidIPs.length > 0) {
+            resultHTML += `
+                <div class="list-item" style="background-color: rgba(239, 68, 68, 0.1); border-left: 2px solid var(--danger);">
+                    <div class="record-content">Invalid IPs: ${invalidIPs.join(', ')}</div>
+                </div>
+            `;
+        }
+
+        updateRecordList(resultHTML, {successCount: domains.length, errorCount: invalidIPs.length});
+    }
+
+    function clearSpfExternalInputs() {
+        document.getElementById('spf-external-domains').value = '';
+        document.getElementById('spf-external-ips').value = '';
+        showStatus('spf-external', 'Ready to generate SPF records in external format', 'info');
+    }
+
+    function clearSpfInputs() {
+        document.getElementById('spf-domains').value = '';
+        document.getElementById('spf-ips').value = '';
+        showStatus('spf', 'Ready to generate SPF records', 'info');
+    }
+    function clearSpfByIpInputs() {
+        document.getElementById('spf-ByIp-domains').value = '';
+        document.getElementById('spf-ByIp-ips').value = '';
+        showStatus('spf', 'Ready to generate SPF records', 'info');
+    }
+    function generateTxtRecords() {
+        const inputText = document.getElementById('txt-input').value;
+        const lines = inputText.split('\n');
+        let successCount = 0;
+        let errorCount = 0;
+        let resultHTML = '';
+        for (const line of lines) {
+            if (line.trim() === '') continue;
+            try {
+                const normalized = line.replace(/,/g, ' ');
+                const parts = normalized.split(/\s+/).filter(part => part !== '');
+                if (parts.length < 2) {
+                    throw new Error('Invalid format - needs domain and verification data');
+                }
+                const domain = parts[0];
+                let verificationParts = [];
+                let verificationStarted = false;
+                for (const part of parts.slice(1)) {
+                    if (part === domain && !verificationStarted) {
+                        continue;
+                    }
+                    verificationStarted = true;
+                    verificationParts.push(part);
+                }
+                const verification = verificationParts.join(' ').trim();
+                if (!verification) {
+                    throw new Error('Missing verification phrase');
+                }
+                const txtRecord = `${domain},${domain},TXT,${verification}`;
+                resultHTML += `
+                    <div class="list-item">
+                        <div class="record-content">${txtRecord}</div>
+                    </div>
+                `;
+                successCount++;
+            } catch (e) {
+                resultHTML += `
+                    <div class="list-item" style="background-color: rgba(239, 68, 68, 0.1); border-left: 2px solid var(--danger);">
+                        <div class="record-content">Error: ${line}</div>
+                    </div>
+                `;
+                errorCount++;
+            }
+        }
+
+        if (successCount === 0 && errorCount > 0) {
+            updateRecordList(resultHTML, {successCount, errorCount});
+            showStatus('txt', 'No valid records generated', 'error');
+        } else if (errorCount > 0) {
+            updateRecordList(resultHTML, {successCount, errorCount});
+            showStatus('txt', `Generated ${successCount} records with ${errorCount} errors`, 'warning');
+        } else if (successCount > 0) {
+            updateRecordList(resultHTML, {successCount, errorCount});
+            showStatus('txt', `Successfully generated ${successCount} TXT records`, 'success');
+        } else {
+            updateRecordList('<div class="list-item">No valid input found</div>', {successCount: 0, errorCount: 0});
+            showStatus('txt', 'Ready to generate TXT records', 'info');
+        }
+    }
+
+    function clearTxtInputs() {
+        document.getElementById('txt-input').value = '';
+        showStatus('txt', 'Ready to generate TXT records', 'info');
+    }
+
+    function isValidIP(ip) {
+        const ipv4Regex = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+        return ipv4Regex.test(ip);
+    }
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
