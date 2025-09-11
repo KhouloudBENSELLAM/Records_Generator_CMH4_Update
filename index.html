@@ -291,6 +291,7 @@
         document.getElementById('count-valid').textContent = '0';
         document.getElementById('count-error').textContent = '0';
         clearSpfInputs();
+		clearSpfByIpInputs();
         clearSpfExternalInputs();
         clearTxtInputs();
     });
@@ -360,17 +361,25 @@
     
 
     function generateSpfByIpRecords() {
-        const domains = document.getElementById('spf-ByIp-domains').value.split('\n').map(d => d.trim()).filter(Boolean);
-        const ips = document.getElementById('spf-ByIp-ips').value.split('\n').map(i => i.trim()).filter(Boolean);
-        if(domains.length !== ips.length){ showStatus('spf-by-ip','Domains and IPs count mismatch','error'); return; }
-        let recordsHtml='';
-        domains.forEach((domain,i)=>{
-            const record = `${domain},dns.${domain},TXT,Arecords:${ips[i]}`;
-            recordsHtml += `<div class="list-item">${record}</div>`;
-        });
-        updateRecordList(recordsHtml,{successCount:domains.length,errorCount:0});
-        showStatus('spf-by-ip','SPF by IP records generated successfully','success');
+    const domains = document.getElementById('spf-ByIp-domains').value.split('\n').map(d => d.trim()).filter(Boolean);
+    const ips = document.getElementById('spf-ByIp-ips').value.split('\n').map(i => i.trim()).filter(Boolean);
+    if(domains.length !== ips.length){ 
+        showStatus('spf-by-ip','Domains and IPs count mismatch','error'); 
+        return; 
     }
+    let recordsHtml='';
+    domains.forEach((domain,i)=>{
+        const record = `${domain},dns.${domain},TXT,Arecords:${ips[i]}`;
+        recordsHtml += `
+            <div class="list-item">
+                <div class="record-content">${record}</div>
+            </div>
+        `;
+    });
+    updateRecordList(recordsHtml,{successCount:domains.length,errorCount:0});
+    showStatus('spf-by-ip','SPF by IP records generated successfully','success');
+}
+
     
     function generateSpfExternalRecords() {
         const domains = document.getElementById('spf-external-domains').value.split('\n')
@@ -449,7 +458,7 @@
     function clearSpfByIpInputs() {
         document.getElementById('spf-ByIp-domains').value = '';
         document.getElementById('spf-ByIp-ips').value = '';
-        showStatus('spf', 'Ready to generate SPF records', 'info');
+        showStatus('spf-by-ip', 'Ready to generate SPF records', 'info');
     }
     function generateTxtRecords() {
         const inputText = document.getElementById('txt-input').value;
